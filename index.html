@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NFA TO DFA CONVERSION – INTERACTIVE AUTOMATA SIMULATOR</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation & Laboratory Header -->
+  <header class="lab-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="badge-row">
+          <span class="lab-badge">TCS PRACTICAL 03</span>
+          <span class="lab-badge badge-outline">SUBSET CONSTRUCTION LAB</span>
+          <span class="lab-badge badge-emerald" id="offlineStatusBadge">LOCAL • OFFLINE READY</span>
+        </div>
+        <h1>NFA TO DFA CONVERSION – INTERACTIVE AUTOMATA SIMULATOR</h1>
+        <p class="header-subtitle">
+          Formal Conversion &amp; Dual Simulation for
+          <code>L = { w ∈ {a, b}* | w ends with ab } = (a + b)*ab</code>
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-demo" id="openDemoModeBtn">
+          <span class="btn-icon" aria-hidden="true">▶</span>
+          DEMONSTRATION MODE
+        </button>
+        <button type="button" class="btn btn-secondary" id="openJflapModalBtn">
+          JFLAP Source (.jff)
+        </button>
+      </div>
+    </div>
+
+    <nav class="section-nav" aria-label="Laboratory sections">
+      <div class="container nav-scroll">
+        <a href="#simulator-section" class="nav-link active">Simulator &amp; Diagrams</a>
+        <a href="#subset-section" class="nav-link">Subset Construction</a>
+        <a href="#experiment-info-section" class="nav-link">Experiment Info</a>
+        <a href="#comparison-section" class="nav-link">NFA vs DFA</a>
+        <a href="#practical-record-section" class="nav-link">Practical Record &amp; Viva</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- Quick Telemetry Overview Strip -->
+    <section class="overview-strip" aria-label="Experiment summary metrics">
+      <div class="metric-card">
+        <span class="metric-label">Target Language</span>
+        <strong class="metric-value mono">(a + b)*ab</strong>
+        <span class="metric-sub">Strings ending in <code>ab</code></span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Alphabet (Σ)</span>
+        <strong class="metric-value mono">{ a, b }</strong>
+        <span class="metric-sub">Binary input symbols</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">NFA States (Q<sub>N</sub>)</span>
+        <strong class="metric-value">3 States</strong>
+        <span class="metric-sub">q<sub>0</sub> (start), q<sub>1</sub>, q<sub>2</sub> (final)</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Converted DFA States (Q<sub>D</sub>)</span>
+        <strong class="metric-value">3 States</strong>
+        <span class="metric-sub">A={q<sub>0</sub>}, B={q<sub>0</sub>,q<sub>1</sub>}, C={q<sub>0</sub>,q<sub>2</sub>}</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Equivalence Check</span>
+        <strong class="metric-value text-emerald" id="globalEquivBadge">VERIFIED (10/10)</strong>
+        <span class="metric-sub">L(M<sub>NFA</sub>) ≡ L(M<sub>DFA</sub>)</span>
+      </div>
+    </section>
+
+    <!-- SECTION 1: INTERACTIVE STRING TESTING & LIVE AUTOMATA DIAGRAMS -->
+    <section id="simulator-section" class="lab-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">INTERACTIVE LABORATORY</span>
+          <h2>Dual NFA &amp; DFA String Simulator</h2>
+        </div>
+        <div class="section-actions">
+          <button type="button" class="btn btn-outline-sm" id="runAllSamplesBtn">
+            Run All Sample Tests
+          </button>
+        </div>
+      </div>
+
+      <!-- Input Control Bar -->
+      <div class="panel control-panel">
+        <form id="stringTestForm" class="test-form" novalidate>
+          <div class="input-group">
+            <label for="testStringInput" class="input-label">
+              Input String <code>w ∈ {a, b}*</code>
+              <span class="input-hint">(leave empty to test ε, or enter characters <code>a</code> and <code>b</code> only)</span>
+            </label>
+            <div class="input-row">
+              <input
+                type="text"
+                id="testStringInput"
+                class="text-input mono"
+                placeholder="e.g. abaab (or leave blank for ε)"
+                autocomplete="off"
+                spellcheck="false"
+                value="abaab"
+              />
+              <button type="submit" class="btn btn-primary" id="testStringBtn">
+                TEST STRING
+              </button>
+              <button type="button" class="btn btn-ghost" id="testEmptyBtn" title="Test empty string ε">
+                Test ε (Empty)
+              </button>
+              <button type="button" class="btn btn-ghost" id="clearInputBtn">
+                Clear
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Validation Error Banner -->
+        <div id="validationAlert" class="alert-box alert-error hidden" role="alert"></div>
+
+        <!-- Sample Test Cases Pills -->
+        <div class="sample-cases-grid">
+          <div class="sample-group">
+            <span class="sample-group-label text-emerald">Accepted Samples (end with <code>ab</code>):</span>
+            <div class="pill-list" id="acceptedSamplesList">
+              <button type="button" class="sample-pill pill-accept" data-sample="ab">ab</button>
+              <button type="button" class="sample-pill pill-accept" data-sample="aab">aab</button>
+              <button type="button" class="sample-pill pill-accept" data-sample="bab">bab</button>
+              <button type="button" class="sample-pill pill-accept" data-sample="abaab">abaab</button>
+            </div>
+          </div>
+          <div class="sample-group">
+            <span class="sample-group-label text-rose">Rejected Samples (do not end with <code>ab</code>):</span>
+            <div class="pill-list" id="rejectedSamplesList">
+              <button type="button" class="sample-pill pill-reject" data-sample="a">a</button>
+              <button type="button" class="sample-pill pill-reject" data-sample="b">b</button>
+              <button type="button" class="sample-pill pill-reject" data-sample="ba">ba</button>
+              <button type="button" class="sample-pill pill-reject" data-sample="abb">abb</button>
+              <button type="button" class="sample-pill pill-reject" data-sample="baba">baba</button>
+              <button type="button" class="sample-pill pill-reject" data-sample="bbbb">bbbb</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback & Tape Controls -->
+      <div class="panel playback-panel">
+        <div class="playback-left">
+          <span class="tape-label">Input Tape:</span>
+          <div class="tape-strip" id="inputTape" aria-live="polite"></div>
+        </div>
+        <div class="playback-controls">
+          <button type="button" class="btn btn-sm" id="stepResetBtn" title="Reset to initial state">⏮ Reset</button>
+          <button type="button" class="btn btn-sm" id="stepPrevBtn" title="Previous step">◀ Step Back</button>
+          <button type="button" class="btn btn-sm btn-violet" id="playPauseBtn" title="Play or pause animation">▶ Play</button>
+          <button type="button" class="btn btn-sm" id="stepNextBtn" title="Next step">Step Next ▶</button>
+          <button type="button" class="btn btn-sm" id="stepEndBtn" title="Jump to final state">Final ⏭</button>
+          <label class="speed-select-label">
+            Speed:
+            <select id="simSpeedSelect" class="select-sm">
+              <option value="950">Slow</option>
+              <option value="550" selected>Normal</option>
+              <option value="250">Fast</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Live Result & Equivalence Verification Banner -->
+      <div class="result-grid" id="simResultPanel">
+        <div class="result-card" id="nfaResultCard">
+          <div class="result-card-top">
+            <span class="result-machine-tag">ORIGINAL NFA (M<sub>N</sub>)</span>
+            <span class="status-pill" id="nfaVerdictBadge">READY</span>
+          </div>
+          <p class="result-state-readout">
+            Active State Set: <code id="nfaActiveSetText">{q0}</code>
+          </p>
+          <p class="result-reason" id="nfaReasonText">Enter a string and click TEST STRING.</p>
+        </div>
+
+        <div class="result-card result-card-center" id="equivResultCard">
+          <span class="result-machine-tag">EQUIVALENCE VERIFICATION</span>
+          <div class="equiv-badge" id="equivMatchBadge">MATCH</div>
+          <p class="result-reason" id="equivReasonText">
+            Both NFA and DFA track identical state subsets at every input symbol.
+          </p>
+        </div>
+
+        <div class="result-card" id="dfaResultCard">
+          <div class="result-card-top">
+            <span class="result-machine-tag">EQUIVALENT DFA (M<sub>D</sub>)</span>
+            <span class="status-pill" id="dfaVerdictBadge">READY</span>
+          </div>
+          <p class="result-state-readout">
+            Current State: <code id="dfaActiveStateText">A = {q0}</code>
+          </p>
+          <p class="result-reason" id="dfaReasonText">Enter a string and click TEST STRING.</p>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Automata Diagrams -->
+      <div class="diagrams-grid">
+        <!-- NFA SVG Panel -->
+        <article class="panel diagram-panel">
+          <div class="diagram-header">
+            <div>
+              <h3>Original NFA Diagram (M<sub>N</sub>)</h3>
+              <p class="diagram-sub">Non-deterministic: <code>q0 --a--&gt; q0</code> and <code>q0 --a--&gt; q1</code></p>
+            </div>
+            <span class="step-pill" id="nfaStepBadge">Step 0</span>
+          </div>
+
+          <div class="svg-wrapper">
+            <svg id="nfaSvg" viewBox="0 0 640 300" class="automaton-svg" role="img" aria-label="NFA State Transition Diagram">
+              <defs>
+                <marker id="nfa-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="arrow-fill" />
+                </marker>
+                <marker id="nfa-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="arrow-fill-active-nfa" />
+                </marker>
+              </defs>
+
+              <!-- Initial state arrow -->
+              <g class="start-indicator">
+                <line x1="50" y1="150" x2="112" y2="150" class="edge-line start-line" marker-end="url(#nfa-arrow)" />
+                <text x="78" y="137" class="start-label">start</text>
+              </g>
+
+              <!-- NFA Transitions -->
+              <!-- q0 --a--> q0 (Top loop) -->
+              <g id="nfa-edge-q0-a-q0" class="edge-group">
+                <path d="M 134 121 C 96 42, 204 42, 166 121" class="edge-line" marker-end="url(#nfa-arrow)" />
+                <rect x="137" y="45" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="150" y="60" class="edge-label">a</text>
+              </g>
+
+              <!-- q0 --b--> q0 (Bottom loop) -->
+              <g id="nfa-edge-q0-b-q0" class="edge-group">
+                <path d="M 166 179 C 204 258, 96 258, 134 179" class="edge-line" marker-end="url(#nfa-arrow)" />
+                <rect x="137" y="233" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="150" y="248" class="edge-label">b</text>
+              </g>
+
+              <!-- q0 --a--> q1 -->
+              <g id="nfa-edge-q0-a-q1" class="edge-group">
+                <line x1="184" y1="150" x2="303" y2="150" class="edge-line" marker-end="url(#nfa-arrow)" />
+                <rect x="231" y="121" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="244" y="136" class="edge-label">a</text>
+              </g>
+
+              <!-- q1 --b--> q2 -->
+              <g id="nfa-edge-q1-b-q2" class="edge-group">
+                <line x1="374" y1="150" x2="491" y2="150" class="edge-line" marker-end="url(#nfa-arrow)" />
+                <rect x="419" y="121" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="432" y="136" class="edge-label">b</text>
+              </g>
+
+              <!-- NFA States -->
+              <g id="nfa-node-q0" class="state-node" data-state="q0">
+                <circle cx="150" cy="150" r="32" class="state-circle" />
+                <text x="150" y="155" class="state-name">q0</text>
+              </g>
+
+              <g id="nfa-node-q1" class="state-node" data-state="q1">
+                <circle cx="340" cy="150" r="32" class="state-circle" />
+                <text x="340" y="155" class="state-name">q1</text>
+                <text x="340" y="205" class="state-caption">Saw 'a'</text>
+              </g>
+
+              <g id="nfa-node-q2" class="state-node state-final" data-state="q2">
+                <circle cx="530" cy="150" r="35" class="state-outer-ring" />
+                <circle cx="530" cy="150" r="28" class="state-circle" />
+                <text x="530" y="155" class="state-name">q2</text>
+                <text x="530" y="205" class="state-caption">Saw 'ab' (Final)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="diagram-legend">
+            <span><i class="dot dot-nfa"></i> Active NFA State(s)</span>
+            <span><i class="dot dot-final"></i> Double Circle = Final State (q<sub>2</sub>)</span>
+          </div>
+        </article>
+
+        <!-- DFA SVG Panel -->
+        <article class="panel diagram-panel">
+          <div class="diagram-header">
+            <div>
+              <h3>Equivalent DFA Diagram (M<sub>D</sub>)</h3>
+              <p class="diagram-sub">Deterministic: exactly 1 transition per state for each symbol in <code>{a, b}</code></p>
+            </div>
+            <span class="step-pill" id="dfaStepBadge">Step 0</span>
+          </div>
+
+          <div class="svg-wrapper">
+            <svg id="dfaSvg" viewBox="0 0 680 320" class="automaton-svg" role="img" aria-label="DFA State Transition Diagram">
+              <defs>
+                <marker id="dfa-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="arrow-fill" />
+                </marker>
+                <marker id="dfa-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="arrow-fill-active-dfa" />
+                </marker>
+              </defs>
+
+              <!-- Initial state arrow -->
+              <g class="start-indicator">
+                <line x1="44" y1="142" x2="104" y2="142" class="edge-line start-line" marker-end="url(#dfa-arrow)" />
+                <text x="72" y="129" class="start-label">start</text>
+              </g>
+
+              <!-- DFA Transitions -->
+              <!-- A --b--> A (Top loop) -->
+              <g id="dfa-edge-A-b-A" class="edge-group">
+                <path d="M 129 109 C 92 32, 198 32, 161 109" class="edge-line" marker-end="url(#dfa-arrow)" />
+                <rect x="132" y="34" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="145" y="49" class="edge-label">b</text>
+              </g>
+
+              <!-- A --a--> B -->
+              <g id="dfa-edge-A-a-B" class="edge-group">
+                <line x1="183" y1="142" x2="314" y2="142" class="edge-line" marker-end="url(#dfa-arrow)" />
+                <rect x="235" y="114" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="248" y="129" class="edge-label">a</text>
+              </g>
+
+              <!-- B --a--> B (Top loop) -->
+              <g id="dfa-edge-B-a-B" class="edge-group">
+                <path d="M 339 109 C 302 32, 408 32, 371 109" class="edge-line" marker-end="url(#dfa-arrow)" />
+                <rect x="342" y="34" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="355" y="49" class="edge-label">a</text>
+              </g>
+
+              <!-- B --b--> C (Upper arc) -->
+              <g id="dfa-edge-B-b-C" class="edge-group">
+                <path d="M 388 125 Q 460 88 527 121" class="edge-line" marker-end="url(#dfa-arrow)" />
+                <rect x="446" y="79" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="459" y="94" class="edge-label">b</text>
+              </g>
+
+              <!-- C --a--> B (Lower arc) -->
+              <g id="dfa-edge-C-a-B" class="edge-group">
+                <path d="M 528 164 Q 460 202 387 162" class="edge-line" marker-end="url(#dfa-arrow)" />
+                <rect x="446" y="182" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="459" y="197" class="edge-label">a</text>
+              </g>
+
+              <!-- C --b--> A (Wide bottom return arc) -->
+              <g id="dfa-edge-C-b-A" class="edge-group">
+                <path d="M 546 181 C 470 296, 240 296, 164 178" class="edge-line" marker-end="url(#dfa-arrow)" />
+                <rect x="342" y="256" width="26" height="22" rx="6" class="edge-label-bg" />
+                <text x="355" y="271" class="edge-label">b</text>
+              </g>
+
+              <!-- DFA States -->
+              <g id="dfa-node-A" class="state-node" data-state="A">
+                <circle cx="145" cy="142" r="36" class="state-circle" />
+                <text x="145" y="138" class="state-name">A</text>
+                <text x="145" y="156" class="state-sub">{q0}</text>
+              </g>
+
+              <g id="dfa-node-B" class="state-node" data-state="B">
+                <circle cx="355" cy="142" r="36" class="state-circle" />
+                <text x="355" y="138" class="state-name">B</text>
+                <text x="355" y="156" class="state-sub">{q0, q1}</text>
+              </g>
+
+              <g id="dfa-node-C" class="state-node state-final" data-state="C">
+                <circle cx="565" cy="142" r="41" class="state-outer-ring" />
+                <circle cx="565" cy="142" r="34" class="state-circle" />
+                <text x="565" y="138" class="state-name">C</text>
+                <text x="565" y="156" class="state-sub">{q0, q2}</text>
+                <text x="565" y="88" class="state-caption">Final (q2 ∈ C)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="diagram-legend">
+            <span><i class="dot dot-dfa"></i> Active DFA State</span>
+            <span><i class="dot dot-final"></i> Double Circle = Final State C = {q<sub>0</sub>, q<sub>2</sub>}</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Synchronized Step-by-Step Trace Table -->
+      <div class="panel trace-panel">
+        <div class="panel-header-row">
+          <div>
+            <h3>Step-by-Step Dual Execution Trace</h3>
+            <p class="panel-sub">Click any row to inspect the exact NFA active set and DFA state at that step.</p>
+          </div>
+          <span class="mono-pill" id="traceSummaryPill">Input: "abaab"</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="traceTable">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Symbol Read</th>
+                <th>Prefix Processed</th>
+                <th>NFA Transition &amp; Active State Set</th>
+                <th>DFA Transition &amp; State</th>
+                <th>Subset Match?</th>
+              </tr>
+            </thead>
+            <tbody id="traceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Batch Sample Verification Drawer / Panel -->
+      <div class="panel hidden" id="batchVerificationPanel">
+        <div class="panel-header-row">
+          <div>
+            <h3>Automated Dual-Model Sample Verification Suite</h3>
+            <p class="panel-sub">All 10 required test cases + empty string (ε) verified simultaneously on M<sub>N</sub> and M<sub>D</sub>.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="closeBatchPanelBtn">Close</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Test String</th>
+                <th>Ends with <code>ab</code>?</th>
+                <th>Expected</th>
+                <th>NFA Output (Final Set)</th>
+                <th>DFA Output (Final State)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="batchResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: STEP-BY-STEP SUBSET CONSTRUCTION -->
+    <section id="subset-section" class="lab-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">POWERSET ALGORITHM WALKTHROUGH</span>
+          <h2>Step-by-Step Subset Construction</h2>
+        </div>
+        <div class="section-actions">
+          <button type="button" class="btn btn-sm" id="subsetPrevBtn">◀ Prev Step</button>
+          <span class="step-pill" id="subsetStepCounter">Step 1 of 6</span>
+          <button type="button" class="btn btn-sm btn-violet" id="subsetNextBtn">Next Step ▶</button>
+          <button type="button" class="btn btn-outline-sm" id="subsetShowAllBtn">Show All Steps</button>
+        </div>
+      </div>
+
+      <div class="subset-layout">
+        <div class="panel subset-steps-panel">
+          <h3>Conversion Procedure (6 Steps)</h3>
+          <div class="subset-step-list" id="subsetStepList"></div>
+        </div>
+
+        <div class="panel subset-detail-panel">
+          <div class="subset-focus-box" id="subsetFocusBox"></div>
+
+          <h3 class="table-heading">Resulting DFA Transition Table</h3>
+          <div class="table-wrap">
+            <table class="data-table transition-table" id="subsetDfaTable">
+              <thead>
+                <tr>
+                  <th>DFA State</th>
+                  <th>NFA Subset</th>
+                  <th>Input <code>a</code></th>
+                  <th>Input <code>b</code></th>
+                  <th>State Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-dfa-row="A">
+                  <td><strong>A = {q0}</strong></td>
+                  <td><code>{q0}</code></td>
+                  <td><code>B</code> <code>{q0,q1}</code></td>
+                  <td><code>A</code> <code>{q0}</code></td>
+                  <td><span class="tag tag-initial">Initial</span></td>
+                </tr>
+                <tr data-dfa-row="B">
+                  <td><strong>B = {q0,q1}</strong></td>
+                  <td><code>{q0, q1}</code></td>
+                  <td><code>B</code> <code>{q0,q1}</code></td>
+                  <td><code>C</code> <code>{q0,q2}</code></td>
+                  <td><span class="tag tag-normal">Intermediate</span></td>
+                </tr>
+                <tr data-dfa-row="C">
+                  <td><strong>C = {q0,q2}</strong></td>
+                  <td><code>{q0, q2}</code></td>
+                  <td><code>B</code> <code>{q0,q1}</code></td>
+                  <td><code>A</code> <code>{q0}</code></td>
+                  <td><span class="tag tag-final">Final (q2 ∈ C)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: EXPERIMENT INFORMATION -->
+    <section id="experiment-info-section" class="lab-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">FORMAL SPECIFICATION</span>
+          <h2>Experiment Information &amp; Mathematical Definitions</h2>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <article class="panel info-card">
+          <h3>Experiment Title &amp; Aim</h3>
+          <p><strong>Experiment:</strong> Practical 03 — NFA to DFA Conversion using Subset Construction</p>
+          <p>
+            <strong>Aim:</strong> To convert a given Non-Deterministic Finite Automaton (NFA) recognizing strings
+            over <code>Σ = {a, b}</code> ending with <code>ab</code> into an equivalent Deterministic Finite Automaton
+            (DFA) using the standard <strong>Subset (Powerset) Construction Algorithm</strong> and verify both models.
+          </p>
+        </article>
+
+        <article class="panel info-card">
+          <h3>Problem Statement &amp; Alphabet</h3>
+          <p><strong>Alphabet:</strong> <code>Σ = {a, b}</code></p>
+          <p><strong>Target Language:</strong></p>
+          <div class="formula-box">L = { w ∈ {a, b}* | w ends with ab } = (a + b)*ab</div>
+          <p class="mt-sm">
+            Any string of length ≥ 2 whose last two characters are <code>a</code> followed by <code>b</code> must be
+            accepted; all other strings (including <code>ε</code>, <code>a</code>, <code>b</code>, <code>abb</code>) must be rejected.
+          </p>
+        </article>
+
+        <article class="panel info-card">
+          <h3>Original NFA Definition (M<sub>N</sub>)</h3>
+          <p class="mono-block">M<sub>N</sub> = (Q<sub>N</sub>, Σ, δ<sub>N</sub>, q<sub>0</sub>, F<sub>N</sub>)</p>
+          <ul class="clean-list">
+            <li><strong>Q<sub>N</sub>:</strong> <code>{q0, q1, q2}</code></li>
+            <li><strong>Σ:</strong> <code>{a, b}</code></li>
+            <li><strong>Initial State:</strong> <code>q0</code></li>
+            <li><strong>Final State(s) F<sub>N</sub>:</strong> <code>{q2}</code></li>
+          </ul>
+          <div class="table-wrap mt-sm">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>NFA State</th>
+                  <th>Input <code>a</code></th>
+                  <th>Input <code>b</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>→ <strong>q0</strong></td>
+                  <td><code>{q0, q1}</code></td>
+                  <td><code>{q0}</code></td>
+                </tr>
+                <tr>
+                  <td><strong>q1</strong></td>
+                  <td><code>∅</code></td>
+                  <td><code>{q2}</code></td>
+                </tr>
+                <tr>
+                  <td>* <strong>q2</strong></td>
+                  <td><code>∅</code></td>
+                  <td><code>∅</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel info-card">
+          <h3>Converted DFA Definition (M<sub>D</sub>)</h3>
+          <p class="mono-block">M<sub>D</sub> = (Q<sub>D</sub>, Σ, δ<sub>D</sub>, A, F<sub>D</sub>)</p>
+          <ul class="clean-list">
+            <li><strong>Q<sub>D</sub>:</strong> <code>{A, B, C}</code> where <code>A={q0}</code>, <code>B={q0,q1}</code>, <code>C={q0,q2}</code></li>
+            <li><strong>Σ:</strong> <code>{a, b}</code></li>
+            <li><strong>Initial State:</strong> <code>A = {q0}</code></li>
+            <li><strong>Final State(s) F<sub>D</sub>:</strong> <code>{C} = {{q0, q2}}</code> (since <code>q2 ∈ C</code>)</li>
+          </ul>
+          <div class="table-wrap mt-sm">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>DFA State</th>
+                  <th>Input <code>a</code></th>
+                  <th>Input <code>b</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>→ <strong>A = {q0}</strong></td>
+                  <td><code>B</code></td>
+                  <td><code>A</code></td>
+                </tr>
+                <tr>
+                  <td><strong>B = {q0,q1}</strong></td>
+                  <td><code>B</code></td>
+                  <td><code>C</code></td>
+                </tr>
+                <tr>
+                  <td>* <strong>C = {q0,q2}</strong></td>
+                  <td><code>B</code></td>
+                  <td><code>A</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel info-card span-2">
+          <h3>Theory &amp; Subset Construction Algorithm</h3>
+          <div class="theory-two-col">
+            <div>
+              <h4>Theory</h4>
+              <p>
+                Every NFA <code>M<sub>N</sub> = (Q<sub>N</sub>, Σ, δ<sub>N</sub>, q<sub>0</sub>, F<sub>N</sub>)</code> has an
+                equivalent DFA <code>M<sub>D</sub> = (Q<sub>D</sub>, Σ, δ<sub>D</sub>, q<sub>D0</sub>, F<sub>D</sub>)</code>
+                that recognizes the exact same regular language <code>L(M<sub>N</sub>) = L(M<sub>D</sub>)</code>.
+                While an NFA may transition to multiple states simultaneously on a single symbol (here, <code>q0</code>
+                branches to both <code>q0</code> and <code>q1</code> on <code>a</code>), a DFA tracks the
+                <strong>entire set of currently reachable NFA states</strong> as a single composite DFA state.
+              </p>
+              <h4 class="mt-md">Result</h4>
+              <p class="result-callout">
+                The 3-state NFA was successfully converted into an equivalent 3-state minimal DFA
+                (out of <code>2<sup>3</sup> = 8</code> theoretical subsets, only 3 are reachable).
+                Dual simulation confirms <code>L(M<sub>NFA</sub>) ≡ L(M<sub>DFA</sub>) = (a + b)*ab</code>.
+              </p>
+            </div>
+            <div>
+              <h4>Algorithm (Subset / Powerset Construction)</h4>
+              <ol class="algo-list">
+                <li>Initialize <code>Q<sub>D</sub> = { A }</code> where <code>A = {q0}</code>, and mark <code>A</code> as unmarked.</li>
+                <li>Pick an unmarked DFA state <code>S ∈ Q<sub>D</sub></code> and mark it visited.</li>
+                <li>For each input symbol <code>x ∈ Σ</code>:
+                  compute <code>T = ⋃<sub>q ∈ S</sub> δ<sub>N</sub>(q, x)</code>.</li>
+                <li>If <code>T ∉ Q<sub>D</sub></code>, add <code>T</code> to <code>Q<sub>D</sub></code> as a new unmarked state.</li>
+                <li>Set transition <code>δ<sub>D</sub>(S, x) = T</code>.</li>
+                <li>Repeat Steps 2–5 until no unmarked DFA states remain.</li>
+                <li>Define final states <code>F<sub>D</sub> = { S ∈ Q<sub>D</sub> | S ∩ F<sub>N</sub> ≠ ∅ }</code>.</li>
+              </ol>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 4: NFA VS DFA COMPARISON -->
+    <section id="comparison-section" class="lab-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">THEORETICAL ANALYSIS</span>
+          <h2>NFA vs DFA Comparison</h2>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Original NFA (M<sub>N</sub>)</th>
+                <th>Equivalent DFA (M<sub>D</sub>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Number of States</strong></td>
+                <td>3 states: <code>{q0, q1, q2}</code></td>
+                <td>3 reachable states: <code>{A={q0}, B={q0,q1}, C={q0,q2}}</code> (out of <code>2<sup>3</sup>=8</code> possible subsets)</td>
+              </tr>
+              <tr>
+                <td><strong>Transition Behavior</strong></td>
+                <td>Non-deterministic: <code>δ(q0, a) = {q0, q1}</code> (2 targets); <code>δ(q1, a) = ∅</code>, <code>δ(q2, a) = ∅</code>, <code>δ(q2, b) = ∅</code> (partial)</td>
+                <td>Deterministic &amp; total: every pair <code>(state, symbol)</code> maps to <strong>exactly one</strong> target state</td>
+              </tr>
+              <tr>
+                <td><strong>Initial State</strong></td>
+                <td><code>q0</code></td>
+                <td><code>A = {q0}</code></td>
+              </tr>
+              <tr>
+                <td><strong>Final States</strong></td>
+                <td><code>F<sub>N</sub> = {q2}</code></td>
+                <td><code>F<sub>D</sub> = {C}</code> where <code>C = {q0, q2}</code> (contains <code>q2</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Acceptance Behavior</strong></td>
+                <td>Accepts if <em>at least one</em> computational path reaches <code>q2</code> (i.e., <code>q2 ∈ activeSet</code> at end of input)</td>
+                <td>Accepts if the <em>unique</em> deterministic path ends in state <code>C</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="why-box mt-md">
+          <h3>Why Both Recognize Strings Ending in <code>ab</code></h3>
+          <p>
+            In the <strong>NFA</strong>, state <code>q0</code> loops on every <code>a</code> and <code>b</code>, keeping a
+            "guess" alive until the last two characters arrive. Whenever it reads <code>a</code>, it non-deterministically
+            branches into <code>q1</code> ("just saw <code>a</code>"). If the very next symbol is <code>b</code>, that branch
+            enters <code>q2</code> ("just saw <code>ab</code>"). Any earlier branch that reached <code>q2</code> dies if more
+            characters follow (<code>δ(q2, a)=δ(q2, b)=∅</code>), so <code>q2</code> is active at the end <em>if and only if</em>
+            the final two symbols were <code>ab</code>.
+          </p>
+          <p class="mt-sm">
+            In the <strong>DFA</strong>, the three subset states directly remember the longest suffix matching a prefix of <code>ab</code>:
+            <strong>A = {q0}</strong> means the string does not end in <code>a</code> or <code>ab</code>;
+            <strong>B = {q0, q1}</strong> means the string ends in <code>a</code>; and
+            <strong>C = {q0, q2}</strong> means the string ends in <code>ab</code> (accepting).
+            Reading <code>a</code> from any state keeps/enters suffix <code>a</code> (state <code>B</code>);
+            reading <code>b</code> from <code>B</code> completes <code>ab</code> (state <code>C</code>), while reading
+            <code>b</code> from <code>A</code> or <code>C</code> resets the suffix match to <code>A</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: VTU PRACTICAL RECORD SECTION -->
+    <section id="practical-record-section" class="lab-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">VTU PRACTICAL EXAMINATION RECORD</span>
+          <h2>Complete Practical Record &amp; Viva Preparation</h2>
+        </div>
+        <div class="section-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="printRecordBtn">
+            🖨 Print / Save Record PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Editable Student Details Toolbar -->
+      <div class="panel student-details-bar no-print">
+        <div class="student-bar-title">
+          <strong>Editable Student Details</strong>
+          <span>(Saved locally in your browser; fill your own details before printing)</span>
+        </div>
+        <div class="student-fields-grid">
+          <label>
+            Student Name
+            <input type="text" id="recStudentName" placeholder="Enter your full name" />
+          </label>
+          <label>
+            USN / Roll No.
+            <input type="text" id="recUsn" placeholder="e.g. 1XX23CS000" />
+          </label>
+          <label>
+            Semester / Section
+            <input type="text" id="recSem" placeholder="e.g. V Sem / A" />
+          </label>
+          <label>
+            Course / Subject Code
+            <input type="text" id="recCourse" placeholder="e.g. Theory of Computation (BCS503)" />
+          </label>
+          <label>
+            Date of Experiment
+            <input type="text" id="recDate" placeholder="DD-MM-YYYY" />
+          </label>
+          <label>
+            Faculty In-Charge
+            <input type="text" id="recFaculty" placeholder="Enter faculty name" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Printable Practical Record Document -->
+      <article class="panel record-document" id="printableRecord">
+        <div class="record-banner">
+          <div class="record-meta-top">
+            <span><strong>Experiment No.:</strong> 03</span>
+            <span><strong>Course:</strong> <span id="viewRecCourse">[Enter Course / Subject]</span></span>
+            <span><strong>Date:</strong> <span id="viewRecDate">[Enter Date]</span></span>
+          </div>
+          <h3 class="record-title">EXPERIMENT 03: CONVERSION OF NFA TO EQUIVALENT DFA USING SUBSET CONSTRUCTION</h3>
+          <div class="record-student-grid">
+            <span><strong>Student Name:</strong> <span id="viewRecName">[Enter Student Name]</span></span>
+            <span><strong>USN / Roll No.:</strong> <span id="viewRecUsn">[Enter USN / Roll No.]</span></span>
+            <span><strong>Sem / Div:</strong> <span id="viewRecSem">[Enter Sem / Div]</span></span>
+            <span><strong>Faculty:</strong> <span id="viewRecFaculty">[Enter Faculty Name]</span></span>
+          </div>
+        </div>
+
+        <div class="record-blocks">
+          <div class="rec-block">
+            <h4>1. Experiment Number and Title</h4>
+            <p><strong>Experiment 03:</strong> Conversion of a Non-Deterministic Finite Automaton (NFA) to an Equivalent Deterministic Finite Automaton (DFA) using the Subset Construction Method.</p>
+          </div>
+
+          <div class="rec-block">
+            <h4>2. Aim</h4>
+            <p>To construct a Non-Deterministic Finite Automaton (NFA) that accepts all strings over <code>Σ = {a, b}</code> ending with <code>ab</code>, convert it into an equivalent Deterministic Finite Automaton (DFA) using the Subset (Powerset) Construction algorithm, and verify equivalence by testing accepted and rejected strings on both machines.</p>
+          </div>
+
+          <div class="rec-block">
+            <h4>3. Theory</h4>
+            <p>A Finite Automaton is a mathematical model of computation defined as a 5-tuple <code>M = (Q, Σ, δ, q<sub>0</sub>, F)</code>. In an <strong>NFA</strong>, the transition function maps a state and an input symbol to a <em>set</em> of next states (<code>δ<sub>N</sub>: Q × Σ → 2<sup>Q</sup></code>), allowing multiple simultaneous paths or undefined transitions (<code>∅</code>). In a <strong>DFA</strong>, every state has exactly one transition per input symbol (<code>δ<sub>D</sub>: Q<sub>D</sub> × Σ → Q<sub>D</sub></code>). By Rabin and Scott's Theorem, every NFA can be converted into an equivalent DFA whose states represent subsets of <code>Q<sub>N</sub></code>, recognizing the identical language <code>L(M<sub>N</sub>) = L(M<sub>D</sub>)</code>.</p>
+          </div>
+
+          <div class="rec-block">
+            <h4>4. Problem Statement</h4>
+            <p>Given alphabet <code>Σ = {a, b}</code>, design an NFA and convert it into an equivalent DFA for the regular language:</p>
+            <p class="mono-block">L = { w ∈ {a, b}* | w ends with ab } = (a + b)*ab</p>
+          </div>
+
+          <div class="rec-block">
+            <h4>5. NFA Transition Table</h4>
+            <p>For <code>M<sub>N</sub> = ({q0, q1, q2}, {a, b}, δ<sub>N</sub>, q0, {q2})</code>:</p>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr><th>Present State</th><th>Input <code>a</code></th><th>Input <code>b</code></th><th>Remarks</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>→ q0</td><td>{q0, q1}</td><td>{q0}</td><td>Initial state</td></tr>
+                  <tr><td>q1</td><td>∅</td><td>{q2}</td><td>Intermediate state (saw 'a')</td></tr>
+                  <tr><td>* q2</td><td>∅</td><td>∅</td><td>Final / Accepting state (saw 'ab')</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rec-block">
+            <h4>6. Subset Construction Procedure</h4>
+            <ol class="clean-ol">
+              <li>Start with the initial state of NFA: <strong>A = {q0}</strong>.</li>
+              <li>Compute transitions from <strong>A = {q0}</strong>:
+                <code>δ<sub>D</sub>(A, a) = δ<sub>N</sub>(q0, a) = {q0, q1} = B</code> (new state);
+                <code>δ<sub>D</sub>(A, b) = δ<sub>N</sub>(q0, b) = {q0} = A</code>.</li>
+              <li>Compute transitions from <strong>B = {q0, q1}</strong>:
+                <code>δ<sub>D</sub>(B, a) = δ<sub>N</sub>(q0, a) ∪ δ<sub>N</sub>(q1, a) = {q0, q1} ∪ ∅ = {q0, q1} = B</code>;
+                <code>δ<sub>D</sub>(B, b) = δ<sub>N</sub>(q0, b) ∪ δ<sub>N</sub>(q1, b) = {q0} ∪ {q2} = {q0, q2} = C</code> (new state).</li>
+              <li>Compute transitions from <strong>C = {q0, q2}</strong>:
+                <code>δ<sub>D</sub>(C, a) = δ<sub>N</sub>(q0, a) ∪ δ<sub>N</sub>(q2, a) = {q0, q1} ∪ ∅ = {q0, q1} = B</code>;
+                <code>δ<sub>D</sub>(C, b) = δ<sub>N</sub>(q0, b) ∪ δ<sub>N</sub>(q2, b) = {q0} ∪ ∅ = {q0} = A</code>.</li>
+              <li>No new states are generated. Mark <strong>C = {q0, q2}</strong> as the final state because <code>q2 ∈ C</code> and <code>q2 ∈ F<sub>N</sub></code>.</li>
+            </ol>
+          </div>
+
+          <div class="rec-block">
+            <h4>7. DFA Transition Table</h4>
+            <p>For <code>M<sub>D</sub> = ({A, B, C}, {a, b}, δ<sub>D</sub>, A, {C})</code>:</p>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr><th>DFA State</th><th>Subset</th><th>Input <code>a</code></th><th>Input <code>b</code></th><th>Final?</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>→ A</td><td>{q0}</td><td>B</td><td>A</td><td>No</td></tr>
+                  <tr><td>B</td><td>{q0, q1}</td><td>B</td><td>C</td><td>No</td></tr>
+                  <tr><td>* C</td><td>{q0, q2}</td><td>B</td><td>A</td><td><strong>Yes</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rec-block">
+            <h4>8. Algorithm</h4>
+            <ol class="clean-ol">
+              <li>Let <code>Q<sub>D</sub> = { {q0} }</code> be the initial set of DFA states (initially unmarked).</li>
+              <li>While there exists an unmarked state <code>S ∈ Q<sub>D</sub></code>:
+                mark <code>S</code>; for each symbol <code>x ∈ Σ</code>, compute <code>T = ⋃<sub>q ∈ S</sub> δ<sub>N</sub>(q, x)</code>;
+                add <code>T</code> to <code>Q<sub>D</sub></code> if not already present, and set <code>δ<sub>D</sub>(S, x) = T</code>.</li>
+              <li>Set <code>F<sub>D</sub> = { S ∈ Q<sub>D</sub> | S ∩ F<sub>N</sub> ≠ ∅ }</code>.</li>
+              <li>Output <code>M<sub>D</sub> = (Q<sub>D</sub>, Σ, δ<sub>D</sub>, {q0}, F<sub>D</sub>)</code>.</li>
+            </ol>
+          </div>
+
+          <div class="rec-block">
+            <h4>9. Test Cases and Observations</h4>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>Sl. No.</th>
+                    <th>Input String</th>
+                    <th>Expected Output</th>
+                    <th>NFA Final State Set</th>
+                    <th>DFA Final State</th>
+                    <th>Observed Result</th>
+                  </tr>
+                </thead>
+                <tbody id="recordObservationsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rec-block">
+            <h4>10. Result</h4>
+            <p>The NFA recognizing <code>L = { w ∈ {a, b}* | w ends with ab }</code> was successfully converted into an equivalent 3-state DFA using Subset Construction. Both automata were simulated across all accepted and rejected test cases and produced identical results in every case, confirming <strong><code>L(M<sub>NFA</sub>) ≡ L(M<sub>DFA</sub>)</code></strong>.</p>
+          </div>
+
+          <div class="rec-block">
+            <h4>11. Viva Questions with Answers</h4>
+            <div class="viva-list" id="vivaQuestionsList"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Attribution Footer -->
+  <footer class="lab-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Attribution &amp; Source of Truth:</strong> Original experiment files (<code>.jff</code>, <code>README.md</code>, <code>validation_log.md</code>)
+        preserved from
+        <a href="https://github.com/arckrishna/TCS-JFLAP-Self-Learning/tree/main/03_NFA_to_DFA" target="_blank" rel="noopener noreferrer">
+          arckrishna/TCS-JFLAP-Self-Learning (03_NFA_to_DFA)
+        </a>
+        by Krishna Lohana (VESIT • TCS 26CMPC51).
+      </div>
+      <div class="footer-meta">Runs 100% locally &amp; offline • No external APIs required</div>
+    </div>
+  </footer>
+
+  <!-- DEMONSTRATION MODE OVERLAY -->
+  <div id="demoModal" class="demo-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="demoStageTitle">
+    <div class="demo-shell">
+      <div class="demo-topbar">
+        <div class="demo-brand">
+          <span class="lab-badge">CLASSROOM DEMONSTRATION MODE</span>
+          <span class="demo-step-counter" id="demoProgressLabel">Stage 1 of 6</span>
+        </div>
+        <div class="demo-nav-pills" id="demoNavPills"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeDemoModeBtn">✕ Exit Demo</button>
+      </div>
+
+      <div class="demo-progress-track">
+        <div class="demo-progress-fill" id="demoProgressBar"></div>
+      </div>
+
+      <div class="demo-body" id="demoBody">
+        <!-- Populated dynamically by app.js -->
+      </div>
+
+      <div class="demo-footer">
+        <button type="button" class="btn btn-secondary" id="demoPrevBtn">◀ Previous Stage</button>
+        <div class="demo-tip">Tip: Use Left / Right arrow keys to present smoothly</div>
+        <button type="button" class="btn btn-demo" id="demoNextBtn">Next Stage ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JFLAP SOURCE VIEWER MODAL -->
+  <div id="jflapModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="jflapModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="jflapModalTitle">Original JFLAP Files &amp; Validation Log</h3>
+          <p class="panel-sub">Preserved source-of-truth artifacts from <code>03_NFA_to_DFA/</code></p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeJflapModalBtn">✕ Close</button>
+      </div>
+      <div class="modal-tabs" id="jflapTabs">
+        <button type="button" class="tab-btn active" data-jflap-tab="nfa">NFA Source (.jff)</button>
+        <button type="button" class="tab-btn" data-jflap-tab="dfa">DFA Converted (.jff)</button>
+        <button type="button" class="tab-btn" data-jflap-tab="log">validation_log.md</button>
+      </div>
+      <pre class="code-viewer" id="jflapCodeViewer"></pre>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
